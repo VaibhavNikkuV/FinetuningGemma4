@@ -1,0 +1,49 @@
+# Requirements for finetuning Gemma 3 12B with Unsloth QLoRA (GPU machine only).
+#
+# NOTE: The data-prep scripts (src/build_dataset.py, src/balance_dataset.py) are pure
+# Python stdlib and need NOTHING from this file. These deps are only for src/train.py.
+#
+# Recommended Python: 3.10-3.12 (Unsloth wheels lag on 3.13).
+#
+# STEP 1 - install PyTorch matching your CUDA FIRST (A5000 = Ampere, use CUDA 12.1+):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+#
+# STEP 2 - then install the rest:
+#   pip install -r requirements.txt
+#
+# If you hit version conflicts, prefer Unsloth's official one-liner from
+# https://docs.unsloth.ai which auto-resolves the torch/CUDA-matched build.
+
+# --- PyTorch (install via the CUDA index URL above; pinned here as a lower bound) ---
+torch>=2.4.0
+
+# --- Unsloth core + runtime ---
+unsloth>=2025.3.1
+unsloth_zoo>=2025.3.1
+
+# --- Hugging Face training stack (Gemma 3 needs transformers >= 4.50) ---
+transformers>=4.50.0
+trl>=0.15.0
+peft>=0.14.0
+accelerate>=1.3.0      # REQUIRED for multi-GPU DDP (src/train_multi_gpu.py)
+datasets>=3.2.0
+
+# --- Quantization for 4-bit QLoRA ---
+bitsandbytes>=0.45.0
+
+# --- Tokenizer / serialization deps ---
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+huggingface_hub>=0.27.0
+
+# --- Optional but recommended for speed/memory (Linux + CUDA) ---
+xformers>=0.0.28
+# triton is Linux-only and normally ships with the CUDA torch wheel; install if missing:
+#   pip install triton>=3.0.0
+
+# --- Multi-GPU (src/train_multi_gpu.py) ---
+# DDP across the 4x A5000 needs only torch + accelerate (both above). Launch with:
+#   accelerate launch --multi_gpu --num_processes 4 src/train_multi_gpu.py
+#   (or)  torchrun --nproc_per_node=4 src/train_multi_gpu.py
+# deepspeed is ONLY needed if you switch from DDP to FSDP/ZeRO sharding (not required here):
+# deepspeed>=0.15.0
